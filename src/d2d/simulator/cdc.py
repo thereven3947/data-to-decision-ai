@@ -4,8 +4,7 @@ Same shape as a change event: ``device_id, property, old_value, new_value, event
 (Home Assistant ``state_changed`` carries old and new state). Momentary signals (doorbell press,
 motion) are pulses: ``idle -> pressed -> idle``.
 
-The stream is a routine baseline plus planted M5 scenarios with ground truth (see
-``docs/feature-roadmap.md#m5--event-native-devices-and-notifications``). The household-level
+The stream is a routine baseline plus planted M5 scenarios with ground truth. The household-level
 ``away_mode`` signal comes through the same stream from the pseudo-device ``home`` (like a Home
 Assistant ``input_boolean``); it is context only and never becomes a change event itself.
 

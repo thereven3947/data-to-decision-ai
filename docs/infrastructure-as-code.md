@@ -12,8 +12,8 @@ without cloud credentials.
 
 ## Ansible: the Mac mini host
 
-[`site.yml`](../infra/ansible/site.yml) turns the manual runbook ([mac-mini-setup.md](mac-mini-setup.md)
-steps 1–3 and 6) into idempotent tasks: a second run changes nothing. It uses only
+[`site.yml`](../infra/ansible/site.yml) turns the manual host setup into idempotent tasks: a second
+run changes nothing. It uses only
 `ansible.builtin` modules and installs everything per user under `~/.local`, like the runbook.
 
 ```bash

@@ -10,7 +10,7 @@ temperature = 0.2
 max_tool_calls = 6
 
 # Semantic search for the search_stories tool (stories + category playbooks). nomic-embed-text is
-# pulled in docs/mac-mini-setup.md step 3. If Ollama is unreachable, a request falls back to
+# pulled during host setup. If Ollama is unreachable, a request falls back to
 # lexical matching and reports it. provider = "hashing" uses lexical matching only (no model).
 [embeddings]
 provider = "ollama"

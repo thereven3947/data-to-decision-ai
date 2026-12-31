@@ -1,4 +1,4 @@
-# Mac mini host setup as code: docs/mac-mini-setup.md steps 1-3 and 6, idempotent.
+# Mac mini host setup as code, idempotent.
 # Run on the Mac mini itself (local connection) or over SSH/Tailscale:
 #   ansible-playbook -i infra/ansible/inventory.example.ini infra/ansible/site.yml
 #   ansible-playbook ... --tags power --ask-become-pass   # the only step that needs sudo
@@ -183,7 +183,7 @@
 
     - name: Report missing .env files
       ansible.builtin.debug:
-        msg: "{{ item.item }} is missing: copy .env.example and fill it (docs/mac-mini-setup.md step 6)."
+        msg: "{{ item.item }} is missing: copy .env.example and fill it."
       loop: "{{ env_files.results }}"
       loop_control:
         label: "{{ item.item }}"
