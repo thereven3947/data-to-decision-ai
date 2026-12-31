@@ -199,6 +199,21 @@ def test_rollout_promotes_and_rolls_back(
     ]
 
 
+@pytest.mark.parametrize("skip_shadow", [False, True])
+def test_rollout_rolls_back_when_candidate_always_abstains(
+    registry: Path, rows: list[Example], tmp_path: Path, skip_shadow: bool
+) -> None:
+    server = _fresh(registry, tmp_path)
+    a, b = Registry(tmp_path).versions(NAME)
+    run_rollout(server, NAME, a, rows, rows, POLICY)
+    candidate = server.model(NAME, b)
+    candidate.thresholds = {c: 1.01 for c in candidate.classes}
+    result = run_rollout(server, NAME, b, rows, rows, POLICY, skip_shadow=skip_shadow)
+    assert result["outcome"] == "rolled_back"
+    assert "abstained on every request" in result["reason"]
+    assert Registry(tmp_path).state(NAME).stable == a
+
+
 def test_rollout_rejects_invalid_candidate(
     registry: Path, rows: list[Example], tmp_path: Path
 ) -> None:

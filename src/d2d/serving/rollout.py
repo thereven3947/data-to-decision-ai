@@ -129,6 +129,8 @@ def run_rollout(
             return f"error rate {step.error_rate:.3f} > {policy.max_error_rate}"
         if step.p95_ms > policy.max_p95_ms:
             return f"p95 {step.p95_ms:.1f} ms > {policy.max_p95_ms} ms"
+        if step.candidate_requests and step.precision is None:
+            return "candidate abstained on every request, so precision is unknown"
         if step.precision is not None and step.precision < policy.min_precision:
             return f"precision {step.precision:.3f} < {policy.min_precision}"
         if step.agreement is not None and step.agreement < policy.min_agreement:
