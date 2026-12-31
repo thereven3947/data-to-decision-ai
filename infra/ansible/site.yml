@@ -191,7 +191,20 @@
       tags: [secrets]
 
   handlers:
-    - name: Restart Ollama
-      ansible.builtin.command: launchctl kickstart -k gui/{{ ansible_facts['user_uid'] }}/com.ollama.serve
+    # `kickstart -k` restarts the process with the old definition; only bootout + bootstrap
+    # makes launchd read a changed plist.
+    - name: Unload the Ollama agent
+      listen: Restart Ollama
+      ansible.builtin.command: launchctl bootout gui/{{ ansible_facts['user_uid'] }}/com.ollama.serve
+      register: ollama_bootout
+      changed_when: ollama_bootout.rc == 0
+      failed_when: ollama_bootout.rc not in [0, 3, 36]  # 3: not loaded, 36: still stopping
+
+    - name: Load the changed Ollama agent
+      listen: Restart Ollama
+      ansible.builtin.command: launchctl bootstrap gui/{{ ansible_facts['user_uid'] }} {{ ollama_plist }}
+      register: ollama_bootstrap
+      retries: 10  # bootstrap fails while the old process is still stopping
+      delay: 2
+      until: ollama_bootstrap.rc == 0
       changed_when: true
-      failed_when: false

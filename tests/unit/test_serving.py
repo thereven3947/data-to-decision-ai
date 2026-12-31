@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -29,7 +30,14 @@ from d2d.serving.export import export_sklearn
 from d2d.serving.package import validate, write_package
 from d2d.serving.rollout import run_rollout
 from d2d.serving.runtime import OnnxClassifier
-from d2d.serving.server import InferError, ModelServer, Registry, bucket, decode_inputs
+from d2d.serving.server import (
+    InferError,
+    ModelServer,
+    Registry,
+    VersionStats,
+    bucket,
+    decode_inputs,
+)
 from d2d.serving.settings import DriftPolicy, PackageGates, RolloutPolicy
 
 NAME = "story-classifier"
@@ -197,6 +205,60 @@ def test_rollout_promotes_and_rolls_back(
         "rolled_back",
         "promoted",
     ]
+
+
+@pytest.mark.parametrize("skip_shadow", [False, True])
+def test_rollout_rolls_back_when_candidate_always_abstains(
+    registry: Path, rows: list[Example], tmp_path: Path, skip_shadow: bool
+) -> None:
+    server = _fresh(registry, tmp_path)
+    a, b = Registry(tmp_path).versions(NAME)
+    run_rollout(server, NAME, a, rows, rows, POLICY)
+    candidate = server.model(NAME, b)
+    candidate.thresholds = {c: 1.01 for c in candidate.classes}
+    result = run_rollout(server, NAME, b, rows, rows, POLICY, skip_shadow=skip_shadow)
+    assert result["outcome"] == "rolled_back"
+    assert "abstained on every request" in result["reason"]
+    assert Registry(tmp_path).state(NAME).stable == a
+
+
+@pytest.mark.parametrize("skip_shadow", [False, True])
+def test_interrupted_rollout_takes_candidate_out_of_traffic(
+    registry: Path,
+    rows: list[Example],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    skip_shadow: bool,
+) -> None:
+    server = _fresh(registry, tmp_path)
+    a, b = Registry(tmp_path).versions(NAME)
+    run_rollout(server, NAME, a, rows, rows, POLICY)
+
+    def interrupt(*_: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(server, "infer", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        run_rollout(server, NAME, b, rows, rows, POLICY, skip_shadow=skip_shadow)
+    state = Registry(tmp_path).state(NAME)
+    assert (state.stable, state.candidate, state.mode, state.weight) == (a, None, "none", 0.0)
+    assert [h["outcome"] for h in state.history] == ["initial", "rolled_back"]
+    assert "interrupted" in state.history[-1]["reason"]
+
+
+def test_latency_guardrail_works_when_the_stats_window_is_full(
+    registry: Path, rows: list[Example], tmp_path: Path
+) -> None:
+    server = _fresh(registry, tmp_path)
+    a, b = Registry(tmp_path).versions(NAME)
+    run_rollout(server, NAME, a, rows, rows, POLICY)
+    stats = server.stats.setdefault((NAME, b), VersionStats())
+    stats.requests = stats.latencies_ms.maxlen or 0
+    stats.latencies_ms.extend([0.0] * stats.requests)
+    policy = replace(POLICY, max_p95_ms=0.0)
+    result = run_rollout(server, NAME, b, rows, rows, policy, skip_shadow=True)
+    assert result["outcome"] == "rolled_back"
+    assert "p95" in result["reason"]
 
 
 def test_rollout_rejects_invalid_candidate(
