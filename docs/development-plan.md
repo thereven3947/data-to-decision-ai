@@ -90,8 +90,8 @@ data-to-decision-ai/
 | `deploy.yml` (M4-03) | `ci` green on `main` → staging; Run workflow → production | self-hosted `mac-mini`, environments `staging` / `production` | build, smoke test, `docker compose up -d`, migrate, pipeline run, launchd agent, rollback on failure |
 | `calibrate.yml` (M11-01) | schedule 02:00 / manual | self-hosted `mac-mini` | calibration jobs → PRs |
 
-Self-hosted runner safety: repo is **private**, runner only accepts jobs from this repo, and
-`pull_request` jobs from forks are disabled.
+Self-hosted runner safety: no job triggered by `pull_request` runs on the self-hosted runner, and
+while the repo is public, workflows from outside contributors need approval before they run.
 
 ## Secrets
 

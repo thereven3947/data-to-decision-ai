@@ -35,8 +35,25 @@ jobs:
           uv sync --locked --no-dev --quiet
           uv run d2d calibrate --data-dir "$ENV_DIR/data" --models-dir "$ENV_DIR/models" --out calib
           echo "changed=$(jq -r .changed calib/summary.json)" >> "$GITHUB_OUTPUT"
-      - name: push proposal branch and open the report issue
+      # The proposal contains testers' questions and comments, so it only goes to a private repo.
+      - name: keep the proposal on this machine unless the repo is private
+        id: visibility
         if: steps.calib.outputs.skip != 'true' && steps.calib.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export PATH="$HOME/.local/bin:$HOME/.orbstack/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+          private="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}" | jq -r .private || true)"
+          if [ "$private" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          umask 077
+          dest="$HOME/d2d/production/calibration/$(date -u +%Y-%m-%d)"
+          mkdir -p "$dest" && cp -R calib/. "$dest/"
+          echo "::warning::Calibration has a proposal. The repo is not private, so it was not published; review it on the Mac mini in ~/d2d/production/calibration/."
+      - name: push proposal branch and open the report issue
+        if: steps.visibility.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
