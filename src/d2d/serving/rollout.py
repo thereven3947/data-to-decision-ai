@@ -71,6 +71,37 @@ def run_rollout(
     policy: RolloutPolicy,
     skip_shadow: bool = False,
 ) -> dict[str, Any]:
+    """Run the rollout; if it is interrupted, take the candidate out of traffic and re-raise."""
+    before = server.registry.state(name)
+    history = list(before.history)
+    try:
+        return _rollout(server, name, candidate, traffic, golden, policy, skip_shadow)
+    except BaseException as exc:
+        now = server.registry.state(name)
+        if now.candidate == candidate and now.mode != "none":
+            entry: dict[str, Any] = {
+                "at": _now(),
+                "candidate": candidate,
+                "previous_stable": before.stable,
+                "outcome": "rolled_back",
+                "reason": f"{now.mode}: interrupted by {type(exc).__name__}",
+                "steps": [],
+            }
+            server.registry.save_state(
+                RolloutState(name, stable=before.stable, history=[*history, entry])
+            )
+        raise
+
+
+def _rollout(
+    server: ModelServer,
+    name: str,
+    candidate: str,
+    traffic: list[Example],
+    golden: list[Example],
+    policy: RolloutPolicy,
+    skip_shadow: bool,
+) -> dict[str, Any]:
     registry = server.registry
     state = registry.state(name)
     steps: list[Step] = []
@@ -112,17 +143,17 @@ def run_rollout(
         cursor += n
         return rows
 
-    def stats_mark() -> tuple[int, int, int]:
+    def stats_mark() -> tuple[int, int]:
         st = server.stats.get((name, candidate))
-        return (st.requests, st.errors, len(st.latencies_ms)) if st else (0, 0, 0)
+        return (st.requests, st.errors) if st else (0, 0)
 
-    def stats_since(mark: tuple[int, int, int]) -> tuple[int, int, float]:
+    def stats_since(mark: tuple[int, int]) -> tuple[int, int, float]:
         st = server.stats.get((name, candidate))
-        if st is None:
+        n = st.requests - mark[0] if st else 0
+        if st is None or n == 0:
             return 0, 0, 0.0
-        lat = list(st.latencies_ms)[mark[2] :]
-        p95 = float(np.percentile(lat, 95)) if lat else 0.0
-        return st.requests - mark[0], st.errors - mark[1], p95
+        # Count from the end: the window is bounded, so positions shift once it is full.
+        return n, st.errors - mark[1], float(np.percentile(list(st.latencies_ms)[-n:], 95))
 
     def check(step: Step) -> str:
         if step.error_rate > policy.max_error_rate:

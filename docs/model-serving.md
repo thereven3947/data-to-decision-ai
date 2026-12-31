@@ -99,6 +99,7 @@ Canary routing hashes the request id, so a retried request takes the same route.
 per step are: candidate error rate ≤ 1%, p95 ≤ 20 ms, precision on labeled routed traffic ≥ 0.9,
 shadow agreement ≥ 0.8, and the routed count must match the step weight. A candidate that abstains
 on every request it receives in a step is also rolled back, because its precision can't be measured.
+If the rollout itself is interrupted (Ctrl+C or an exception), the candidate is taken out of traffic.
 
 | Scenario | Outcome | Where it stopped |
 |---|---|---|
