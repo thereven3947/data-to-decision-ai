@@ -95,7 +95,10 @@ runbook (commands, policy, lockout recovery, key rotation) is kept locally in
 - **Nightly calibration** (`.github/workflows/calibrate.yml`, 02:00 Pacific on the runner) runs
   `d2d calibrate` against production, pushes a `calibration/<date>` branch with proposed config and
   exported eval items, and opens an issue with the report and a "create pull request" link. Nothing
-  changes until you merge.
+  changes until you merge. The proposal includes testers' questions and comments, so it is only
+  published when the repo is private. Otherwise the job shows a warning and keeps it in
+  `~/d2d/production/calibration/<date>/`; the feedback stays unexported and is included again the
+  next night.
 - **Nightly backups**: launchd agent `com.d2d.backup.<env>` runs [deploy/backup.sh](../deploy/backup.sh)
   at 03:30 local and keeps 14 `pg_dump` files in `~/d2d/<env>/backups/` (mode 600). Restore with
   `docker compose -p d2d-<env> exec -T postgres pg_restore -U d2d -d d2d --clean < FILE`.
