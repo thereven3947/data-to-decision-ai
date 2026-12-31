@@ -159,9 +159,6 @@ for components, deployment, and data lineage.
 - [Domain model](docs/domain-model.md) — smart-home ↔ grid mapping, schemas, categories
 - [Agent and skills](docs/agent-and-skills.md) — what the LLM may and may not do
 - [Evaluation and calibration](docs/evaluation-and-calibration.md) — feedback routing, eval gates, KPIs
-- [Development plan](docs/development-plan.md) — environments, repo layout, CI/CD, workflow
-- [Feature roadmap](docs/feature-roadmap.md) — milestones M0–M11 and exit criteria
-- [Mac mini setup runbook](docs/mac-mini-setup.md) — M4-01 manual checklist
 - [Security analytics](docs/security-analytics.md) — unexpected / unauthorized configuration changes, red-team eval
 - [Analytics warehouse](docs/analytics-warehouse.md) — star-schema export, BigQuery views, Looker
 - [MCP server](docs/mcp.md) — the Copilot's read-only tools for Claude Desktop, VS Code and other agents
@@ -169,7 +166,6 @@ for components, deployment, and data lineage.
 - [Experimentation](docs/experimentation.md) — A/B test and causal inference on simulated review data ([pre-registration](docs/experiment-preregistration.md), [decision memo](docs/experiment-decision-memo.md))
 - [Model serving](docs/model-serving.md) — ONNX packages, Open Inference Protocol v2, shadow/canary rollout, drift (opt-in)
 - [Architecture decision records](docs/adr/)
-- [Backlog](planning/backlog.toml) — source of truth for GitHub milestones and issues
 
 ## Status
 
@@ -179,9 +175,8 @@ Postgres and deploys (M4), review queue and labels (M6), classifier with abstain
 (M8), role-scoped API and the **Change Control web UI** (M9), the **Copilot agent** on local Ollama
 (M10), notifications (M5-05) and the feedback loop: routing, Insights dashboard, nightly calibration
 proposals and backups (M11). Remote access for invited testers (M4-04) is built and documented;
-it goes live once the owner turns on a tunnel (Tailscale Funnel, $0). See the [roadmap](docs/feature-roadmap.md) and
-[backlog](planning/backlog.toml). Everything is toy data from the simulator; nothing connects to a
-real home or any company system.
+it goes live once the owner turns on a tunnel (Tailscale Funnel, $0). Everything is toy data from
+the simulator; nothing connects to a real home or any company system.
 
 Around the loop: **configuration-integrity alerts** score every config and topology change against
 the approved baseline (OT-security view, red-team eval gated in CI); the Copilot's
@@ -218,11 +213,3 @@ runs) and `make infra` (Terraform + Ansible checks). Set `D2D_AUTH=off` to skip 
 development (never on the Mac mini), `D2D_LLM=off` to run the agent without an LLM (grounded
 fallback answers only) or `D2D_LLM_MODEL=qwen3:8b` for faster answers.
 
-Create the GitHub milestones and issues from the backlog (idempotent, safe to re-run):
-
-```powershell
-uv run python scripts/seed_github_backlog.py --repo <owner>/data-to-decision-ai --dry-run
-$env:GITHUB_TOKEN = "<token with Issues: read and write>"
-uv run python scripts/seed_github_backlog.py --repo <owner>/data-to-decision-ai
-uv run pytest
-```

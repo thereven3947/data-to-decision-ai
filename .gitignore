@@ -14,8 +14,13 @@ models/
 # login accounts (password hashes) - never commit
 users.toml
 *.users.toml
-# local-only operations notes (login runbook)
+# local-only notes: runbooks, roadmaps, backlog, unpublished results - never commit
 docs/local/
+planning/
+docs/portfolio-roadmap.md
+docs/feature-roadmap.md
+docs/development-plan.md
+docs/mac-mini-setup.md
 # demo snapshot generated at build time (scripts/export_demo.py)
 web/public/demo/
 # terraform: provider cache, state and real variable files (examples are committed)

@@ -1,4 +1,7 @@
-"""Create GitHub milestones and issues from planning/backlog.toml (idempotent).
+"""Create GitHub milestones and issues from docs/local/backlog.toml (idempotent).
+
+The backlog is git-ignored. Issues are as visible as the repository, so on a public repo this
+publishes it.
 
 Usage:
     python scripts/seed_github_backlog.py --repo <owner>/<repo> --dry-run
@@ -55,7 +58,6 @@ def issue_body(issue: dict[str, Any]) -> str:
         lines.append("Depends on: " + ", ".join(issue["depends_on"]))
     if issue.get("acceptance"):
         lines += ["", "### Acceptance criteria", *[f"- [ ] {a}" for a in issue["acceptance"]]]
-    lines += ["", "Source: `planning/backlog.toml`. Docs: `docs/feature-roadmap.md`."]
     return "\n".join(lines)
 
 
@@ -65,7 +67,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    backlog = tomllib.loads((ROOT / "planning" / "backlog.toml").read_text(encoding="utf-8"))
+    backlog = tomllib.loads((ROOT / "docs" / "local" / "backlog.toml").read_text(encoding="utf-8"))
     token = os.environ.get("GITHUB_TOKEN", "")
     if not args.dry_run and not token:
         print("GITHUB_TOKEN is not set (use --dry-run to preview)")

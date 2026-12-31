@@ -1,4 +1,7 @@
-"""Fail if a relative Markdown link points at a missing file, or the backlog TOML is invalid."""
+"""Fail if a relative Markdown link points at a missing file, or the backlog TOML is invalid.
+
+The backlog lives in the git-ignored ``docs/local/``, so it is checked only where it exists.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +11,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+LOCAL = ROOT / "docs" / "local"
+BACKLOG = LOCAL / "backlog.toml"
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 
@@ -16,15 +21,17 @@ def main() -> int:
     for md in ROOT.glob("**/*.md"):
         if any(part in {".venv", "node_modules", ".git"} for part in md.parts):
             continue
+        if md.is_relative_to(LOCAL):
+            continue
         for target in LINK.findall(md.read_text(encoding="utf-8")):
             if "://" in target or target.startswith("mailto:"):
                 continue
             if not (md.parent / target).exists():
                 errors.append(f"{md.relative_to(ROOT)}: broken link -> {target}")
-    backlog = tomllib.loads((ROOT / "planning" / "backlog.toml").read_text(encoding="utf-8"))
+    backlog = tomllib.loads(BACKLOG.read_text(encoding="utf-8")) if BACKLOG.exists() else {}
     ids = [i["id"] for i in backlog.get("issue", [])]
     if len(ids) != len(set(ids)):
-        errors.append("planning/backlog.toml: duplicate issue ids")
+        errors.append("backlog: duplicate issue ids")
     milestones = {m["id"] for m in backlog.get("milestone", [])}
     for issue in backlog.get("issue", []):
         if issue["milestone"] not in milestones:

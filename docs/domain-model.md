@@ -20,7 +20,7 @@ and external drivers (weather, demand response).
 | Customer call / trouble report | Ring doorbell ring | missed visitor at the front door |
 
 Fast-changing devices (cameras, doorbells, switches, garage door) are captured as a **CDC event
-stream** in addition to snapshots; see [roadmap M5](feature-roadmap.md#m5--event-native-devices-and-notifications).
+stream** in addition to snapshots.
 
 ## Household configuration
 
